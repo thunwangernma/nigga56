@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<title>Face Scan ระบบสแกนอัตโนมัติ</title>
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;600&display=swap" rel="stylesheet">
+<style>
+body {
+    font-family: "Prompt", sans-serif;
+    background: linear-gradient(135deg, #e8d9f1, #ffffff);
+    display: flex;
+    height: 100vh;
+    margin: 0;
+}
+.sidebar {
+    flex: 1;
+    padding: 20px;
+    overflow-y: auto;
+}
+.right-panel {
+    width: 520px;
+    background: #fff;
+    border-radius: 20px;
+    margin: 20px;
+    padding: 15px;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.15);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+#video {
+    border-radius: 20px;
+    border: 5px solid #fff;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+    margin-bottom: 15px;
+}
+h1 {
+    color: #5e2a84;
+    text-align: center;
+}
+.card {
+    background: #fff;
+    border-radius: 30px;
+    padding: 12px 18px;
+    margin: 10px 0;
+    box-shadow: 0 6px 12px rgba(0,0,0,0.15);
+    display: flex;
+    align-items: center;
+}
+img.profile {
+    width: 65px;
+    height: 65px;
+    border-radius: 50%;
+    object-fit: cover;
+    margin-right: 12px;
+    border: 3px solid #8e44ad;
+}
+a {
+    color: #8e44ad;
+    text-decoration: none;
+}
+a:hover {
+    text-decoration: underline;
+}
+#missing .card {
+    background: #f3e6f8;
+    border: 1px solid #d8b4e2;
+}
+button {
+    background: #8e44ad;
+    color: white;
+    border: none;
+    padding: 10px 18px;
+    border-radius: 25px;
+    margin: 5px;
+    cursor: pointer;
+    transition: 0.2s;
+}
+button:hover {
+    background: #732d91;
+}
+.timer {
+    font-weight: bold;
+    color: #8e44ad;
+    margin-left: auto;
+}
+</style>
+</head>
+<body>
+
+<div class="sidebar">
+    <img src="../../static/beluga.png" width="150" alt="โลโก้">
+    <h1>Face Scan ระบบสแกนอัตโนมัติ</h1>
+
+    <h3>ล่าสุดที่สแกน</h3>
+    <div id="result"></div>
+
+    <h3>ผู้สูญหาย</h3>
+    <div id="missing"></div>
+    
+</div>
+
+<div class="right-panel">
+    <img id="video" src="{{ url_for('video_feed') }}" width="480">
+    <div>
+        <button onclick="toggleScan()">รีกล้อง</button>
+        <button onclick="resetAll()">รีเซ็ตทั้งหมด</button>
+    </div>
+</div>
+
+<script>
+let scanCountdown = 0;
+let scanningEnabled = true;
+let telegramCountdown = 120;
+
+function formatLink(url) {
+    if (!url) return "#";
+    if (!url.startsWith("http://") && !url.startsWith("https://")) {
+        return "https://" + url;
+    }
+    return url;
+}
+
+async function updateResult() {
+    if (!scanningEnabled) return;
+
+    const res = await fetch("/get_result");
+    const data = await res.json();
+
+    let resultHTML = "";
+
+    if (data.result) {
+        if (scanCountdown <= 0) scanCountdown = 5;
+        resultHTML += `<div class="card">
+            <img class="profile" src="${data.result.image}">
+            <div>
+                <strong>${data.result.name}</strong><br>
+                อายุ: ${data.result.age}<br>
+                พิกัด: <a href="${formatLink(data.result.location)}" target="_blank">ดูแผนที่</a><br>
+                เวลาแสกน: <span class="timer">${scanCountdown}s</span>
+            </div>
+        </div>`;
+    } else {
+        resultHTML = `<p style="color: gray;">ยังไม่พบข้อมูลการสแกน</p>`;
+    }
+
+    document.getElementById("result").innerHTML = resultHTML;
+
+    let missingHTML = `<small>ส่ง Telegram ใน: ${telegramCountdown}s</small>`;
+    data.missing.forEach(person => {
+        missingHTML += `<div class="card">
+            <img class="profile" src="${person.image}">
+            <div>
+                <strong>${person.name}</strong><br>
+                อายุ: ${person.age}<br>
+
+            </div>
+        </div>`;
+    });
+
+    document.getElementById("missing").innerHTML = missingHTML;
+}
+
+function toggleScan() {
+    scanningEnabled = !scanningEnabled;
+    alert(scanningEnabled ? "เปิดสแกนแล้ว" : "หยุดสแกน แต่กล้องยังทำงาน");
+}
+
+function resetAll() {
+    scanCountdown = 0;
+    telegramCountdown = 120;
+    document.getElementById("result").innerHTML = "";
+    document.getElementById("missing").innerHTML = "";
+    alert("รีเซ็ตทุกอย่างแล้ว");
+}
+
+setInterval(() => {
+    if (scanCountdown > 0) scanCountdown--;
+    telegramCountdown--;
+    if (telegramCountdown <= 0) {
+        telegramCountdown = 120;
+    }
+    updateResult();
+}, 1000);
+</script>
+
+
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
